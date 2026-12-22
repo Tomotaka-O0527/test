@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Kiiro</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kiiro"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#E4EAED">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png">
+<style>
+:root{--ink:#1D2B36;--sub:#5B6B77;--desk:#E4EAED;--paper:#FDFEFE;--rule:#CBD5DA;--mark:#FFE14D;--mk:rgba(255,218,46,.55);--panel:#fff}
+[data-paper=gray]{--ink:#24292C;--sub:#5A6367;--paper:#E3E6E5;--rule:#C2C8C8;--panel:#F3F5F4}
+[data-paper=night]{--ink:#C9D1D6;--sub:#8A979F;--paper:#182027;--rule:#33414B;--mk:rgba(255,214,40,.30);--panel:#222D36}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--desk)}
+body{font:16px/1.6 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;color:var(--ink);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid #2B7BB9;outline-offset:2px}
+[hidden]{display:none!important}
+/* library */
+#lib{position:fixed;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 28px) max(40px,env(safe-area-inset-right)) 60px max(40px,env(safe-area-inset-left));--ink:#1D2B36;--sub:#5B6B77;color:var(--ink);background:var(--desk)}
+#lib header{display:flex;align-items:center;gap:12px;margin-bottom:36px}
+#lib h1{font-size:28px;line-height:1.3;margin:0 auto 0 0;font-weight:700}
+.solid{background:#1D2B36;color:#fff;padding:0 20px;border-radius:6px;font-weight:600}
+.plain{padding:0 14px;border-radius:6px;font-weight:600}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:36px 30px;align-items:start}
+.book{position:relative;min-width:0}
+.book .open{display:block;width:100%;text-align:left}
+.cover{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#fff;box-shadow:0 1px 1px #1d2b3633,0 10px 18px -8px #1d2b3666}
+.nocover{padding:18px 14px;font:700 18px/1.3 Charter,Georgia,serif;overflow:hidden;border-left:8px solid #1D2B36}
+.streak{display:block;height:9px;margin-top:10px;background:linear-gradient(var(--mark),var(--mark)) 0/var(--p) 100% no-repeat #d2dbdf}
+.bt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:15px;line-height:1.4;margin-top:8px}
+.ba{display:block;font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.del{font-size:13px;color:var(--sub);text-decoration:underline;text-underline-offset:3px}
+#empty{max-width:30em;padding-top:8vh}#empty p{margin:0 0 20px}#empty b{font-size:22px;line-height:1.5;background:linear-gradient(transparent 55%,var(--mark) 55%)}
+#stat{margin-top:44px;font-size:13px;color:var(--sub)}
+/* reader */
+#rd{position:fixed;inset:0;background:var(--paper);color:var(--ink)}
+#stage{position:absolute;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;inset:0}
+.bar{position:absolute;left:0;right:0;display:flex;align-items:center;gap:6px;background:var(--panel);z-index:3;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));transition:transform .18s}
+#top{top:0;padding-top:env(safe-area-inset-top);border-bottom:1px solid var(--rule)}
+#top strong{flex:1;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#bot{bottom:0;padding-bottom:max(8px,env(safe-area-inset-bottom));padding-top:4px;border-top:1px solid var(--rule)}
+#bot input{flex:1;height:44px;accent-color:#E0B400}
+#rd:not(.ui) #top{transform:translateY(-105%);visibility:hidden}#rd:not(.ui) #bot{transform:translateY(105%);visibility:hidden}
+#foot{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:12px;color:var(--sub);pointer-events:none;font-variant-numeric:tabular-nums}
+/* dictionary: always opens on the side away from the mark */
+#dic{position:absolute;z-index:4;background:var(--panel);color:var(--ink);display:flex;flex-direction:column;border-top:9px solid var(--mark);box-shadow:0 6px 30px #0b151d40}
+#dic.l{left:0;top:0;bottom:0;width:50%}#dic.r{right:0;top:0;bottom:0;width:50%}
+#dic.t{top:0;left:0;right:0;height:46%}#dic.b{bottom:0;left:0;right:0;height:46%}
+#dic.l,#dic.r,#dic.t{padding-top:env(safe-area-inset-top)}
+.dh{display:flex;align-items:center;gap:4px;padding:8px 12px 0 28px}
+.dh h2{font:700 30px/1.2 Charter,"Iowan Old Style",Georgia,serif;margin:0 auto 0 0;min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dh h2.long{font-size:18px;font-weight:400}
+#db{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 28px 16px;font:18px/1.5 Charter,"Iowan Old Style",Georgia,serif;overscroll-behavior:contain}
+#db h3{font-size:22px;line-height:1.3;margin:18px 0 0}#db h4{font-style:italic;font-weight:400;font-size:16px;color:var(--sub);margin:12px 0 2px}
+#db ol{margin:0;padding-left:1.5em}#db li{margin:0 0 8px}#db li::marker{color:var(--sub);font-size:15px}
+.ex{display:block;color:var(--sub);font-style:italic;font-size:16px}.sy{display:block;font-size:15px;color:var(--sub)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}.chips button{padding:0 14px;border:1px solid var(--rule);border-radius:22px;font-size:17px}
+.ja{font:14px/1.6 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;color:var(--sub);margin:10px 0 0}
+.more{font:600 14px -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;text-decoration:underline;text-underline-offset:3px}
+.df{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--rule);padding:0 20px max(0px,env(safe-area-inset-bottom));font-size:14px}
+.df a{color:inherit;padding:11px 8px;text-underline-offset:3px}.df button{padding:0 8px;text-decoration:underline;text-underline-offset:3px}
+.sap{border-bottom:1px solid var(--rule);padding-bottom:12px;margin-bottom:6px}#db .sap h3{display:none}.sap p{margin:0 0 6px}#db .sj{font:700 22px/1.5 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;margin:4px 0 6px}#db .sj::after{content:"SAP用語";font-size:12px;font-weight:600;background:var(--mark);color:#1D2B36;padding:3px 8px;margin-left:12px;vertical-align:4px;white-space:nowrap}#db .sx{font:14px/1.5 -apple-system,"Hiragino Sans","Noto Sans CJK JP",sans-serif;color:var(--sub)}
+#zm{position:absolute;inset:0;z-index:8;background:#10171C;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#zi{max-width:100%;max-height:100%;min-width:60%;object-fit:contain;background:#fff;pointer-events:none}#zx{border:1px solid #CBD5DA;position:absolute;right:max(16px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 12px);background:#fff;color:#1D2B36}
+/* sheets */
+.sheet{position:absolute;z-index:5;background:var(--panel);border:1px solid var(--rule);box-shadow:0 10px 34px #0b151d40}
+#side{top:0;bottom:0;left:0;width:min(400px,88%);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#side nav{display:flex;border-bottom:1px solid var(--rule)}#side nav button{flex:1;font-weight:600;color:var(--sub);min-height:52px}#side nav [aria-selected=true]{color:var(--ink);box-shadow:inset 0 -9px var(--mark)}
+#sl{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 0 40px}
+#sl .row{display:flex;border-bottom:1px solid var(--rule)}#sl .row button:first-child{flex:1;text-align:left;padding:10px 12px 10px 22px;line-height:1.5;min-width:0}#sl .cur{font-weight:700}
+#sl mark{background:var(--mk);color:inherit}#sl small{display:block;color:var(--sub);font-size:13px}#sl .x{padding:0 18px;font-size:13px;color:var(--sub)}#sl p{padding:14px 22px;color:var(--sub);margin:0}
+#set{right:14px;top:calc(env(safe-area-inset-top) + 58px);width:330px;padding:14px 20px 18px}
+#set div{display:flex;align-items:center;gap:8px;margin-top:8px}#set span{flex:0 0 76px;font-size:14px;color:var(--sub)}#set button{flex:1;border:1px solid var(--rule);border-radius:6px;font-size:15px}#set [aria-pressed=true]{background:var(--mark);color:#1D2B36;border-color:var(--mark);font-weight:600}
+#menu{position:fixed;right:40px;top:calc(env(safe-area-inset-top) + 84px);background:#fff;color:#1D2B36;border-color:#cbd5da;padding:6px 0;min-width:280px}#menu button{display:block;width:100%;text-align:left;padding:0 20px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1D2B36;color:#fff;padding:12px 20px;border-radius:6px;z-index:9;max-width:80vw;font-size:15px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){#lib{padding-left:22px;padding-right:22px}#shelf{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:26px 20px}}
+</style></head><body>
+<section id="lib"><header><h1>本棚</h1><button class="plain" id="mb" aria-haspopup="true">書き出し・復元</button><button class="solid" id="add">EPUBを追加</button></header>
+<div id="empty" hidden><p><b>まず1冊、EPUBを追加してください。</b></p><p>「EPUBを追加」を押して「ファイル」アプリから選びます。本はこのiPadの中だけに保存されます。</p><p>読むときは、単語を長押しするとハイライトされ、英英辞典が開きます。そのまま指をすべらせると、句や文を選べます。</p></div>
+<div id="shelf"></div><p id="stat" role="status"></p>
+<div id="menu" class="sheet" hidden><button id="csv">ハイライトをCSVで書き出す</button><button id="bk">バックアップを保存</button><button id="rs">バックアップから復元</button></div></section>
+<section id="rd" hidden><div id="stage"></div><div id="foot"></div>
+<div id="top" class="bar"><button class="plain" id="home">本棚</button><button class="plain" id="toc">目次</button><strong id="tt"></strong><button class="plain" id="hls">ハイライト</button><button class="plain" id="aa">表示</button></div>
+<div id="bot" class="bar"><input id="sk" type="range" min="0" max="1000" aria-label="読書位置"></div>
+<aside id="dic" class="b" hidden aria-label="英英辞典"><div class="dh"><h2 id="dw"></h2><button class="plain" id="bkw" hidden>戻る</button><button class="plain" id="say">発音</button><button class="plain" id="dx">閉じる</button></div><div id="db"></div><div class="df"><button id="un">ハイライトを消す</button><a id="web" target="_blank" rel="noopener">Cambridge辞典（要ネット）</a></div></aside>
+<div id="zm" hidden><img id="zi" alt=""><button class="plain" id="zx">閉じる</button></div>
+<aside id="side" class="sheet" hidden><nav role="tablist"><button role="tab" id="t1">目次</button><button role="tab" id="t2">ハイライト</button><button id="sx" style="flex:0 0 84px">閉じる</button></nav><div id="sl"></div></aside>
+<div id="set" class="sheet" hidden></div></section>
+<div id="toast" role="alert" hidden></div>
+<input type="file" id="fi" accept=".epub,application/epub+zip" multiple hidden><input type="file" id="fr" accept=".json,application/json" hidden>
+<script src="fflate.js"></script><script src="sap.js"></script><script src="app.js"></script></body></html>
